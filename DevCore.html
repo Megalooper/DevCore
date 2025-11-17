@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Propuesta de Negocios - DevCore S.A. (AI Enhanced)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --color-primary: #4f46e5;
+--color-primary-hover: #4338ca;
+            --color-bg-light: #f9fafb;
+            --color-bg-white: #ffffff;
+            --color-text-dark: #1f2937;
+            --color-text-medium: #4b5593;
+            --color-text-light: #6b7280;
+}
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+background-color: var(--color-bg-light);
+            color: var(--color-text-dark);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .sidebar {
+            transition: transform 0.3s ease-in-out;
+transform: translateX(0);
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+}
+            .sidebar.open {
+                transform: translateX(0);
+}
+        }
+        .nav-link {
+            display: flex;
+align-items: center;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            color: var(--color-text-medium);
+            transition: background-color 0.2s ease, color 0.2s ease;
+            font-weight: 500;
+}
+        .nav-link:hover {
+            background-color: var(--color-primary);
+color: var(--color-bg-white);
+        }
+        .nav-link.active {
+            background-color: var(--color-primary);
+color: var(--color-bg-white);
+            font-weight: 600;
+        }
+        .nav-link span {
+            margin-right: 0.75rem;
+}
+        .card {
+            background-color: var(--color-bg-white);
+border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+transition: box-shadow 0.3s ease, transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+        .tab-button {
+            padding: 0.5rem 1rem;
+font-weight: 500;
+            border-radius: 0.5rem;
+            color: var(--color-text-medium);
+            transition: background-color 0.2s ease, color 0.2s ease;
+}
+        .tab-button.active {
+            background-color: var(--color-primary);
+color: var(--color-bg-white);
+        }
+        .chart-container {
+            position: relative;
+width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 400px;
+}
+        .org-chart {
+            display: flex;
+flex-direction: column;
+            align-items: center;
+            overflow-x: auto;
+            padding: 1rem;
+        }
+        .org-node, .org-level {
+            display: flex;
+justify-content: center;
+            align-items: center;
+        }
+        .org-level {
+            flex-wrap: wrap;
+margin: 1.5rem 0;
+        }
+        .org-node {
+            padding: 0.75rem 1.25rem;
+background-color: var(--color-bg-white);
+            border: 2px solid var(--color-primary);
+            border-radius: 0.5rem;
+            color: var(--color-primary);
+            font-weight: 600;
+            margin: 0 0.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 180px;
+            text-align: center;
+}
+        .org-node:hover {
+            background-color: var(--color-primary);
+color: var(--color-bg-white);
+            transform: scale(1.05);
+        }
+        .org-connector {
+            position: relative;
+width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+        .org-connector::before {
+            content: '';
+position: absolute;
+            top: -1.5rem;
+            width: 2px;
+            height: 1.5rem;
+            background-color: #9ca3af;
+}
+        .org-level.departments::before {
+            content: '';
+position: absolute;
+            left: 50%;
+            top: -1.5rem;
+            transform: translateX(-50%);
+            width: 50%;
+            height: 2px;
+            background-color: #9ca3af;
+}
+        .org-level.departments .org-node {
+            position: relative;
+}
+        .org-level.departments .org-node::before {
+            content: '';
+position: absolute;
+            left: 50%;
+            top: -1.5rem;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 1.5rem;
+            background-color: #9ca3af;
+}
+        .loader {
+            border: 4px solid #f3f3f3;
+border-top: 4px solid var(--color-primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+}
+        @keyframes spin {
+            0% { transform: rotate(0deg);
+}
+            100% { transform: rotate(360deg);
+}
+        }
+    </style>
+</head>
+<body class="flex h-screen">
+    <button id="menu-toggle" class="md:hidden fixed top-4 left-4 z-30 p-2 bg-white rounded-md shadow-lg">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+        </svg>
+    </button>
+    <aside id="sidebar" class="sidebar fixed top-0 left-0 z-20 w-64 h-full bg-white shadow-lg md:relative md:translate-x-0">
+       
+ <div class="flex flex-col h-full p-5">
+            <div class="flex items-center mb-10">
+                <img src="http://googleusercontent.com/image_generation_content/0" alt="Logotipo de DevCore S.A."
+class="w-12 h-12 rounded-xl mr-3 shadow-lg object-contain bg-indigo-700 p-1">
+                <span class="text-2xl font-bold text-indigo-600">DevCore</span>
+            </div>
+            <nav class="flex-1 space-y-2">
+                <a href="#inicio" class="nav-link active" data-target="inicio">
+                    <span>🏠</span> Inicio
+       
+         </a>
+                <a href="#quienes-somos" class="nav-link" data-target="quienes-somos">
+                    <span>👥</span> Quiénes Somos
+                </a>
+                <a href="#modelo-negocios" class="nav-link" data-target="modelo-negocios">
+               
+     <span>📈</span> Modelo de Negocios
+                </a>
+                <a href="#servicios" class="nav-link" data-target="servicios">
+                    <span>💻</span> Productos y Servicios
+                </a>
+                <a href="#organizacion" 
+class="nav-link" data-target="organizacion">
+                    <span>🏛️</span> Organización
+                </a>
+                <a href="#analisis-entorno" class="nav-link" data-target="analisis-entorno">
+                    <span>🌍</span> Análisis del Entorno
+                </a>
+    
+            <a href="#operaciones" class="nav-link" data-target="operaciones">
+                    <span>⚙️</span> Operaciones
+                </a>
+                <a href="#contacto" class="nav-link" data-target="contacto">
+                    <span>✉️</span> Contacto
+        
+        </a>
+            </nav>
+        </div>
+    </aside>
+
+    <main class="flex-1 h-screen overflow-y-auto p-6 md:p-10">
+        <div class="max-w-7xl mx-auto">
+            
+            <section id="inicio" class="app-section min-h-[90vh] pt-20">
+                <div class="w-full">
+    
+                <span class="text-indigo-600 font-semibold">Propuesta de Negocios</span>
+                    <h1 class="text-5xl md:text-7xl font-extrabold my-4">DevCore S.A.</h1>
+                    <p class="text-xl text-gray-600 max-w-2xl mb-10">
+                        Desarrollando el futuro tecnológico de Yaracuy.
+Soluciones de software a la medida para las necesidades de su institución.
+</p>
+
+                    <div class="card p-6 mb-10">
+                        <h3 class="text-3xl font-bold mb-4">✨ Generador de Resumen Ejecutivo</h3>
+                        <p class="text-gray-600 mb-4">
+                    
+        Genera un resumen persuasivo de la propuesta completa, ideal para presentaciones rápidas a la Junta Directiva.
+</p>
+                        <button id="generate-summary-btn" class="bg-indigo-600 text-white px-6 py-3 rounded-xl font-semibold shadow-md hover:bg-indigo-700 transition duration-300 flex items-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+ 
+                           Generar Resumen
+                        </button>
+                        <div id="summary-loader" class="mt-4 hidden flex items-center">
+                   
+         <div class="loader mr-3"></div>
+                            <span class="text-indigo-600">Generando el resumen...</span>
+                        </div>
+                        <div id="executive-summary-output" class="mt-6 p-4 border border-gray-200 rounded-lg bg-gray-50 text-gray-800 whitespace-pre-wrap 
+hidden"></div>
+                    </div>
+                </div>
+                
+                <div class="card p-6">
+                    <div class="flex border-b border-gray-200 mb-6">
+      
+                  <button class="tab-button active" data-target="tab-mision">Misión</button>
+                        <button class="tab-button" data-target="tab-vision">Visión</button>
+                        <button class="tab-button" data-target="tab-valores">Valores</button>
+                    </div>
+       
+             
+                    <div id="tab-mision" class="tab-content">
+                        <h3 class="text-2xl font-bold text-indigo-600 mb-3">Misión</h3>
+                        <p class="text-gray-700 text-lg">Impulsar la eficiencia y modernización de las instituciones en Yaracuy y 
+Venezuela, desarrollando soluciones de software a la medida, innovadoras y seguras, respaldadas por un equipo de ingenieros de sistemas altamente calificado y comprometido.</p>
+                    </div>
+                    
+                    <div id="tab-vision" class="tab-content hidden">
+               
+         <h3 class="text-2xl font-bold text-indigo-600 mb-3">Visión</h3>
+                        <p class="text-gray-700 text-lg">Ser la empresa líder en desarrollo de software y consultoría tecnológica en la región central de Venezuela, reconocida por nuestra agilidad, confiabilidad y la generación de valor tangible para nuestros clientes, contribuyendo activamente al desarrollo tecnológico del estado.</p>
+                    </div>
+    
+                
+                    <div id="tab-valores" class="tab-content hidden">
+                        <h3 class="text-2xl font-bold text-indigo-600 mb-3">Valores</h3>
+                        <ul class="list-disc list-inside text-gray-700 text-lg space-y-2">
+    
+                        <li><strong>Innovación:</strong> Búsqueda constante de mejores soluciones tecnológicas.</li>
+                            <li><strong>Calidad:</strong> Compromiso con la excelencia en cada línea de código.</li>
+                            <li><strong>Compromiso:</strong> Dedicación total a los 
+objetivos de nuestros clientes.</li>
+                            <li><strong>Integridad:</strong> Transparencia y honestidad en todas nuestras interacciones.</li>
+                            <li><strong>Colaboración:</strong> Trabajo en equipo para lograr resultados extraordinarios.</li>
+                        </ul>
+   
+                 </div>
+                </div>
+            </section>
+
+            <section id="quienes-somos" class="app-section pt-20">
+                <h2 class="text-4xl font-bold mb-8">Quiénes Somos</h2>
+                <p class="text-lg text-gray-600 mb-10 
+max-w-3xl">
+                    Somos un grupo de ingenieros de sistemas apasionados por la tecnología, radicados en San Felipe, Yaracuy.
+Nacemos con el propósito de ser el socio estratégico de las instituciones locales y nacionales, traduciendo sus necesidades en software robusto, eficiente y seguro.
+</p>
+                </section>
+
+            <section id="modelo-negocios" class="app-section pt-20">
+                <h2 class="text-4xl font-bold mb-8">Modelo de Negocios</h2>
+                <p class="text-lg text-gray-600 mb-10 max-w-3xl">
+    
+                Nuestro modelo se centra en la prestación de servicios de alto valor añadido, operando como una entidad privada bajo la figura de Sociedad Anónima (S.A.).
+</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="card p-6">
+                        <h3 class="text-2xl font-bold mb-3">Naturaleza Jurídica</h3>
+                        <span class="text-5xl mb-3">🏛️</span>
+   
+                     <p class="text-gray-600">Empresa <strong>Privada</strong>, constituida como <strong>Sociedad Anónima (S.A.)</strong>.
+Esta estructura permite la captación de capital y define claramente las responsabilidades de los accionistas.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-2xl font-bold mb-3">Naturaleza de la Oferta</h3>
+              
+          <span class="text-5xl mb-3">⚙️</span>
+                        <p class="text-gray-600">DevCore es una empresa de <strong>Servicios</strong>.
+No vendemos productos enlatados, sino que diseñamos, desarrollamos e implementamos soluciones de software personalizadas.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-2xl font-bold mb-3">Ámbito de Competencia</h3>
+                
+        <span class="text-5xl mb-3">🔬</span>
+                        <p class="text-gray-600">Nuestra especialidad es la <strong>Ingeniería de Sistemas</strong>.
+Abarcamos el ciclo de vida completo del desarrollo de software: análisis, diseño, programación, pruebas, despliegue y mantenimiento.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="servicios" class="app-section pt-20">
+                <h2 class="text-4xl font-bold mb-8">Productos y 
+Servicios</h2>
+                <p class="text-lg text-gray-600 mb-10 max-w-3xl">
+                    Nuestra oferta está diseñada para cubrir las necesidades tecnológicas de instituciones públicas y privadas, adaptándonos a sus requerimientos específicos.
+</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+                    <div class="card p-6">
+                        <h3 class="text-2xl font-bold mb-3">Desarrollo de Software a la Medida</h3>
+                        <p 
+class="text-gray-600">Creamos aplicaciones web y móviles desde cero, alineadas con sus procesos de negocio.
+Sistemas de gestión, plataformas educativas, herramientas de administración, etc.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-2xl font-bold mb-3">Consultoría Tecnológica</h3>
+                      
+  <p class="text-gray-600">Analizamos su infraestructura y procesos actuales para proponer planes de mejora, optimización y transformación digital.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-2xl font-bold mb-3">Mantenimiento y Soporte</h3>
+            
+            <p class="text-gray-600">Ofrecemos planes de soporte para garantizar la continuidad operativa de sus sistemas, aplicando actualizaciones y resolviendo incidencias.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-2xl font-bold mb-3">Modernización de 
+Sistemas (Legacy)</h3>
+                        <p class="text-gray-600">Migramos sus sistemas antiguos (legacy) a tecnologías modernas, mejorando su rendimiento, seguridad y escalabilidad.</p>
+                    </div>
+                </div>
+
+                <div class="card p-6">
+       
+             <h3 class="text-3xl font-bold mb-4">✨ Esbozo de Proyecto Rápido (IA)</h3>
+                    <p class="text-gray-600 mb-4">
+                        Describa brevemente la necesidad de software (ej: "un sistema de inventario para una alcaldía" o "una app móvil para seguimiento de cultivos") y genere un borrador de alcance.
+</p>
+                    <textarea id="project-idea-input" class="w-full h-24 p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 mb-4" placeholder="Ejemplo: Un sistema de gestión escolar para automatizar inscripciones y notas."
+required></textarea>
+                    
+                    <button id="generate-project-btn" class="bg-emerald-600 text-white px-6 py-3 rounded-xl font-semibold shadow-md hover:bg-emerald-700 transition duration-300 flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+   
+                     Generar Esbozo de Proyecto
+                    </button>
+
+                    <div id="project-loader" class="mt-4 hidden flex items-center">
+                        <div class="loader mr-3"></div>
+     
+                   <span class="text-emerald-600">Generando borrador de alcance...</span>
+                    </div>
+
+                    <div id="project-output" class="mt-6 p-4 border border-gray-200 rounded-lg bg-gray-50 text-gray-800 whitespace-pre-wrap hidden"></div>
+                </div>
+           
+ </section>
+            
+            <section id="organizacion" class="app-section pt-20">
+                <h2 class="text-4xl font-bold mb-8">Estructura Organizacional</h2>
+                <p class="text-lg text-gray-600 mb-6 max-w-3xl">
+                    Proponemos una estructura jerárquica de Sociedad Anónima, optimizada para la agilidad en 
+la toma de decisiones y la eficiencia operativa.
+                </p>
+                <p class="text-indigo-600 font-semibold mb-10">Haz clic en un cargo para ver su descripción.</p>
+
+                <div class="card p-6 overflow-x-auto">
+                    <div class="org-chart">
+                        <div 
+class="org-level">
+                            <div class="org-node" data-role="Asamblea de Accionistas" data-desc="Órgano supremo de la S.A. compuesto por todos los accionistas. Define las directrices generales y aprueba la gestión de la Junta Directiva.">
+                                Asamblea de Accionistas
+            
+                </div>
+                        </div>
+                        <div class="org-connector"></div>
+                        <div class="org-level">
+          
+                  <div class="org-node" data-role="Junta Directiva" data-desc="Órgano de administración y representación de la sociedad. Responsable de la estrategia a largo plazo y la supervisión del Gerente General. (Incluye Presidente, Vicepresidente, etc.)">
+                                Junta Directiva
+                     
+       </div>
+                        </div>
+                        <div class="org-connector"></div>
+                        <div class="org-level">
+                   
+         <div class="org-node" data-role="Gerente General (CEO)" data-desc="Máximo responsable de la gestión diaria de la empresa.
+Ejecuta la estrategia definida por la Junta Directiva y dirige los departamentos operativos.">
+                                Gerente General (CEO)
+                            </div>
+                        </div>
+  
+                      <div class="org-connector"></div>
+                        <div class="org-level departments">
+                            <div class="org-node" data-role="Dpto.
+de Desarrollo" data-desc="Núcleo de la empresa. Incluye Líderes de Proyecto, Desarrolladores Senior y Junior.
+Responsables de la construcción del software.">
+                                Dpto. de Desarrollo
+                            </div>
+                            <div class="org-node" data-role="Dpto.
+de Calidad (QA)" data-desc="Responsable de asegurar la calidad del software.
+Diseña y ejecuta planes de pruebas (testing) para encontrar y reportar errores.">
+                                Dpto. de Calidad (QA)
+                            </div>
+                          
+  <div class="org-node" data-role="Dpto. de Administración" data-desc="Maneja las finanzas, contabilidad, recursos humanos y la logística de la empresa.">
+                                Dpto. de Administración
+                            </div>
+                    
+        <div class="org-node" data-role="Dpto.
+Comercial" data-desc="Responsable de las ventas, marketing y la relación con los clientes.
+Genera nuevas oportunidades de negocio.">
+                                Dpto. Comercial
+                            </div>
+                        </div>
+           
+         </div>
+                </div>
+                
+                <div id="role-description-card" class="card p-6 mt-8">
+                    <h3 id="role-title" class="text-2xl font-bold text-indigo-600 mb-3">Descripción del Cargo</h3>
+            
+        <p id="role-desc" class="text-gray-700 text-lg">Selecciona un cargo del organigrama para ver los detalles aquí.</p>
+                </div>
+            </section>
+            
+            <section id="analisis-entorno" class="app-section pt-20">
+                <h2 class="text-4xl font-bold mb-8">Análisis del Entorno</h2>
+    
+            
+                <div class="card p-6 mb-12">
+                    <h3 class="text-3xl font-bold mb-6">Análisis PESTEL</h3>
+                    <p class="text-gray-600 mb-8">
+                       
+ El análisis PESTEL nos permite entender los factores macro-ambientales que pueden influir en DevCore.
+El gráfico de radar muestra el nivel de impacto (de 1-Bajo a 5-Alto) de cada factor en nuestra operación.
+</p>
+                    <div class="chart-container">
+                        <canvas id="pestelChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card 
+p-6">
+                    <h3 class="text-3xl font-bold mb-6">Contexto Local: Salarios y Horarios (Yaracuy)</h3>
+                    <p class="text-gray-600 mb-8">
+                        Operar en Yaracuy presenta ventajas y retos únicos.
+Es crucial establecer políticas de salarios y horarios que atraigan y retengan al talento local, considerando el contexto venezolano.
+Proponemos horarios flexibles (modalidad híbrida) y una política salarial competitiva, por encima de la media local, para asegurar la calidad del equipo.
+</p>
+                    <div class="chart-container">
+                        <canvas id="salaryChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+      
+      <section id="operaciones" class="app-section pt-20">
+                <h2 class="text-4xl font-bold mb-8">Operaciones y Seguridad</h2>
+                
+                <div class="card p-6">
+                    <h3 class="text-3xl font-bold mb-6">Medidas de Seguridad</h3>
+           
+         <p class="text-gray-600 mb-8">
+                        La seguridad es un pilar fundamental en el desarrollo de software.
+Nuestras medidas de seguridad no son negociables y se aplican a nivel físico, lógico y de personal.
+</p>
+                    <ul class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-gray-700">
+                        <li class="flex items-start">
+                            <span class="mr-3 text-indigo-600 font-bold">✓</span>
+                 
+           <span><strong>Seguridad Lógica:</strong> Encriptación de datos (en reposo y en tránsito), Firewalls, gestión de acceso (RBAC), auditorías de código y pentesting regular.</span>
+                        </li>
+                        <li class="flex items-start">
+                   
+         <span class="mr-3 text-indigo-600 font-bold">✓</span>
+                            <span><strong>Control de Versiones:</strong> Uso obligatorio de Git, con políticas de ramas (branching) y revisiones de código (pull requests) para todo cambio.</span>
+                        </li>
+                
+        <li class="flex items-start">
+                            <span class="mr-3 text-indigo-600 font-bold">✓</span>
+                            <span><strong>Seguridad Física:</strong> Control de acceso a las oficinas, política de escritorios limpios y copias de seguridad (backups) en ubicaciones geográficamente redundantes.</span>
+           
+             </li>
+                        <li class="flex items-start">
+                            <span class="mr-3 text-indigo-600 font-bold">✓</span>
+                            <span><strong>Capacitación:</strong> Formación 
+continua al personal sobre buenas prácticas de seguridad (ej. OWASP Top 10) y manejo de datos sensibles (LOPD).</span>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+           
+ <section id="contacto" class="app-section pt-20 pb-20">
+                <h2 class="text-4xl font-bold mb-8">Contacto</h2>
+                <div class="card p-6">
+                    <p class="text-lg text-gray-700">
+                        Estamos listos para conversar sobre cómo podemos ayudar a su institución a 
+alcanzar sus objetivos tecnológicos.
+                    </p>
+                    <ul class="mt-6 space-y-3">
+                        <li class="text-gray-700"><strong>Ubicación:</strong> San Felipe, Yaracuy, Venezuela.</li>
+                        <li class="text-gray-700"><strong>Email:</strong> <a href="#" class="text-indigo-600 hover:underline">propuestas@devcore.com</a></li>
+                
+        <li class="text-gray-700"><strong>Teléfono:</strong> +58 (XXX) XXX-XXXX</li>
+                    </ul>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        const API_KEY = "";
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.getElementById('menu-toggle');
+            menuToggle.addEventListener('click', () => { sidebar.classList.toggle('open'); });
+            document.addEventListener('click', (e) => {
+                if (!sidebar.contains(e.target) && 
+!menuToggle.contains(e.target) && window.innerWidth < 768) {
+                    sidebar.classList.remove('open');
+                }
+            });
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('.app-section');
+
+            const onScroll = () => 
+{
+                let currentSection = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    if (window.scrollY >= sectionTop - 100) {
+              
+          currentSection = section.id;
+}
+                });
+navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.dataset.target === currentSection) {
+                        link.classList.add('active');
+                    }
+          
+      });
+            };
+            window.addEventListener('scroll', onScroll);
+navLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetId = this.dataset.target;
+                    const targetElement = document.getElementById(targetId);
+             
+       
+                    if (targetElement) {
+                        window.scrollTo({
+                            top: targetElement.offsetTop - 20,
+                
+            behavior: 'smooth'
+                        });
+                        if (window.innerWidth < 768) {
+                            sidebar.classList.remove('open');
+       
+                 }
+                    }
+                    
+                    navLinks.forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+ 
+               });
+            });
+const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabButtons.forEach(button => {
+                button.addEventListener('click', function () {
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    
+         
+           const targetId = this.dataset.target;
+                    tabContents.forEach(content => {
+                        if (content.id === targetId) {
+                            content.classList.remove('hidden');
+        
+                } else {
+                            content.classList.add('hidden');
+                        }
+                    });
+          
+      });
+            });
+const orgNodes = document.querySelectorAll('.org-node');
+            const roleTitle = document.getElementById('role-title');
+            const roleDesc = document.getElementById('role-desc');
+            const roleCard = document.getElementById('role-description-card');
+orgNodes.forEach(node => {
+                node.addEventListener('click', function () {
+                    const role = this.dataset.role;
+                    const desc = this.dataset.desc;
+                    
+             
+       roleTitle.textContent = role;
+                    roleDesc.textContent = desc;
+                    roleCard.classList.remove('hidden');
+                });
+            });
+function wrapText(context) {
+                const label = context.label ||
+'';
+                const maxWidth = 16;
+                let wrappedLabel = [];
+                if (label.length > maxWidth && typeof label === 'string') {
+                    let line = '';
+const words = label.split(' ');
+                    for (let i = 0; i < words.length; i++) {
+                        if ((line + words[i]).length > maxWidth) {
+                            wrappedLabel.push(line.trim());
+line = '';
+                        }
+                        line += words[i] + ' ';
+}
+                    wrappedLabel.push(line.trim());
+} else {
+                    wrappedLabel.push(label);
+}
+                return wrappedLabel.length > 1 ?
+wrappedLabel : label;
+            }
+
+            const pestelData = {
+                labels: ['Político', 'Económico', 'Social', 'Tecnológico', 'Ecológico', 'Legal'],
+                datasets: [{
+                    label: 'Nivel de Impacto',
+                    
+data: [3, 5, 4, 4, 2, 3],
+                    fill: true,
+                    backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                    borderColor: 'rgb(79, 70, 229)',
+                    pointBackgroundColor: 'rgb(79, 70, 229)',
+   
+                 pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgb(79, 70, 229)'
+                }]
+            };
+const pestelCtx = document.getElementById('pestelChart');
+            if(pestelCtx) {
+                new Chart(pestelCtx, {
+                    type: 'radar',
+                    data: pestelData,
+                    options: {
+              
+          responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+          
+                      position: 'top',
+                            },
+                            tooltip: {
+                    
+            callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+    
+                                    if (label) {
+                                            label += ': ';
+               
+                         }
+                                        if (context.parsed.r !== null) {
+                               
+             label += context.parsed.r;
+                                        }
+                                        return label;
+}
+                                }
+                            }
+                        },
+                
+        scales: {
+                            r: {
+                                beginAtZero: true,
+                             
+   max: 5,
+                                min: 0,
+                                ticks: {
+                              
+      stepSize: 1
+                                },
+                                pointLabels: {
+                            
+        callback: (label) => wrapText({label})
+                                }
+                            }
+                        }
+     
+               }
+                });
+}
+
+            const salaryData = {
+                labels: ['Salario Promedio (Local)', 'Salario Propuesto (DevCore)', 'Salario Promedio (Nacional)'],
+                datasets: [{
+                    label: 'Salario Referencial (USD)',
+                    
+data: [400, 650, 750],
+                    backgroundColor: [
+                        'rgba(156, 163, 175, 0.5)',
+                        'rgba(79, 70, 229, 0.5)',
+                      
+  'rgba(5, 150, 105, 0.5)',
+                    ],
+                    borderColor: [
+                        'rgb(156, 163, 175)',
+                        'rgb(79, 70, 229)',
+  
+                      'rgb(5, 150, 105)',
+                    ],
+                    borderWidth: 1
+                }]
+            };
+const salaryCtx = document.getElementById('salaryChart');
+            if(salaryCtx) {
+                new Chart(salaryCtx, {
+                    type: 'bar',
+                    data: salaryData,
+                    options: {
+              
+          responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        scales: {
+              
+              x: {
+                                beginAtZero: true,
+                                title: {
+                   
+                 display: true,
+                                    text: 'Monto Referencial (USD)'
+                                }
+           
+                 }
+                        },
+                        plugins: {
+                            legend: {
+     
+                           display: false
+                            },
+                            tooltip: {
+               
+                 callbacks: {
+                                    label: (context) => ` ${context.dataset.label}: $${context.parsed.x}`
+                                }
+         
+                   }
+                        }
+                    }
+                });
+}
+
+            const proposalContent = `
+                Propuesta de Negocios DevCore S.A.
+                Naturaleza: Sociedad Anónima (S.A.) de servicios de Ingeniería de Sistemas, enfocada en soluciones de software a la medida para instituciones en Yaracuy y Venezuela.
+Misión: Impulsar la eficiencia y modernización con software innovador y seguro.
+Visión: Ser líderes en consultoría y desarrollo tecnológico en la región central de Venezuela.
+                Valores: Innovación, Calidad, Compromiso, Integridad, Colaboración.
+Organización: Jerárquica S.A. (Asamblea -> Junta Directiva -> Gerente General -> Deptos. Desarrollo, Calidad, Admón., Comercial).
+Servicios Clave: Desarrollo a la Medida, Consultoría Tecnológica, Mantenimiento y Modernización de Sistemas.
+Estrategia Salarial: Salarios competitivos (aprox. $650 USD referencial) y horarios híbridos para asegurar retención de talento.
+Seguridad: Implementación rigurosa de seguridad lógica (encriptación, auditorías) y física (backups redundantes).
+            `;
+async function callGemini(systemPrompt, userQuery, maxRetries = 3) {
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                };
+for (let attempt = 0; attempt < maxRetries; attempt++) {
+                    try {
+                        const response = await fetch(API_URL, {
+                            method: 'POST',
+            
+                headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+if (!response.ok) {
+                            if (response.status === 429) { // Too Many Requests
+                                const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+await new Promise(resolve => setTimeout(resolve, delay));
+                                continue;
+                            }
+                            throw new Error(`API call failed with status: ${response.status}`);
+}
+
+                        const result = await response.json();
+const text = result.candidates?.[0]?.content?.parts?.[0]?.text || 'Error: No se pudo generar el contenido.';
+                        return text;
+} catch (error) {
+                        console.error("Gemini API Error:", error);
+if (attempt === maxRetries - 1) {
+                            return `Error al conectar con el servicio de IA: ${error.message}`;
+}
+                    }
+                }
+            }
+
+            const generateSummaryBtn = document.getElementById('generate-summary-btn');
+const summaryLoader = document.getElementById('summary-loader');
+            const summaryOutput = document.getElementById('executive-summary-output');
+
+            generateSummaryBtn.addEventListener('click', async () => {
+                const systemPrompt = "Eres un analista de negocios y un redactor ejecutivo. Tu tarea es tomar la información de una propuesta de negocios y generar un resumen ejecutivo conciso, formal y convincente en español. El resumen debe resaltar el potencial de mercado, la solidez estructural (S.A.), la propuesta de valor (software a la medida) y la ventaja competitiva (talento local calificado). Formatea el resultado en párrafos bien estructurados, sin títulos ni subtítulos.";
+ 
+               
+                summaryOutput.classList.add('hidden');
+                summaryLoader.classList.remove('hidden');
+                generateSummaryBtn.disabled = true;
+
+                try {
+                  
+  const summaryText = await callGemini(systemPrompt, `Genera el resumen ejecutivo para la siguiente propuesta de negocios: ${proposalContent}`);
+                    summaryOutput.textContent = summaryText;
+                    summaryOutput.classList.remove('hidden');
+} catch (error) {
+                    summaryOutput.textContent = "Error al generar el resumen. Por favor, inténtelo de nuevo.";
+summaryOutput.classList.remove('hidden');
+                } finally {
+                    summaryLoader.classList.add('hidden');
+generateSummaryBtn.disabled = false;
+                }
+            });
+
+            const projectIdeaInput = document.getElementById('project-idea-input');
+const generateProjectBtn = document.getElementById('generate-project-btn');
+            const projectLoader = document.getElementById('project-loader');
+            const projectOutput = document.getElementById('project-output');
+generateProjectBtn.addEventListener('click', async () => {
+                const projectIdea = projectIdeaInput.value.trim();
+                if (!projectIdea) {
+                    projectOutput.textContent = "Por favor, introduce una idea de proyecto para generar el esbozo.";
+                    projectOutput.classList.remove('hidden');
+       
+             return;
+                }
+
+                const systemPrompt = `Eres un Gerente de Proyectos de Software (Scrum Master/PMP). Tu tarea es tomar una idea de proyecto del cliente y generar un esbozo de alcance y plan preliminar. Debes generar el texto en español con el siguiente formato, utilizando un tono profesional. El cliente es una institución en Yaracuy, Venezuela. Utiliza siempre 
+la siguiente estructura con formato Markdown:
+
+**Título del Proyecto Propuesto**
+**Objetivo Principal**
+**Alcance Preliminar (3 a 5 puntos)**
+**Roles de DevCore Involucrados**
+**Entregables Clave (3 a 5 puntos)**`;
+
+                projectOutput.classList.add('hidden');
+projectLoader.classList.remove('hidden');
+                generateProjectBtn.disabled = true;
+
+                try {
+                    const projectOutline = await callGemini(systemPrompt, `Idea de Proyecto del Cliente: "${projectIdea}"`);
+projectOutput.textContent = projectOutline;
+                    projectOutput.classList.remove('hidden');
+                } catch (error) {
+                    projectOutput.textContent = "Error al generar el esbozo del proyecto. Por favor, inténtelo de nuevo.";
+projectOutput.classList.remove('hidden');
+                } finally {
+                    projectLoader.classList.add('hidden');
+generateProjectBtn.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
